@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Mes 20 minutes",
   "short_name": "20 minutes",
-  "description": "Des séances guidées : un programme de 8 semaines ou une séance au choix.",
+  "description": "Des séances guidées au choix : renforcement, étirement, endurance.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

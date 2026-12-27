@@ -1,6 +1,6 @@
 # Mes 20 minutes
 
-Une appli web de séances guidées : un programme de 8 semaines (renforcement, étirement, endurance) ou une séance au choix.
+Une appli web de séances guidées au choix, en trois catégories : renforcement, étirement et endurance.
 Elle s'installe sur le téléphone et fonctionne sans réseau.
 
 ## Installer
@@ -16,7 +16,7 @@ L'onglet Suivi permet de les sauvegarder dans un fichier et de les restaurer.
 ## Fichiers
 
 - `index.html` : l'appli
-- `seances.js` : les exercices de départ et le programme de 8 semaines. Après une modification, changer le numéro `?v=` dans `index.html` et `sw.js`
+- `seances.js` : les exercices et les séances de départ. Après une modification, changer le numéro `?v=` dans `index.html` et `sw.js`
 - `sw.js` : le fonctionnement hors ligne
 - `manifest.webmanifest` et les icônes : l'installation
 - `outfit.woff2` : la police Outfit (licence dans `outfit-LICENSE.txt`)
