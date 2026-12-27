@@ -1,6 +1,6 @@
 // Réseau d'abord pour recevoir les mises à jour, copie locale si le réseau manque ou tarde.
-const CACHE = 'vingt-minutes-v3';
-const FICHIERS = ['./', 'seances.js?v=3', 'outfit.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
+const CACHE = 'vingt-minutes-v4';
+const FICHIERS = ['./', 'seances.js?v=3', 'outfit.woff2', 'manifest.webmanifest', 'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-v2.png'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())
