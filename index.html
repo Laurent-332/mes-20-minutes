@@ -55,6 +55,7 @@ nav [aria-current]{background:var(--panel2);color:var(--ink)}
 .mois{gap:4px;margin:8px 0}.mois .j{color:var(--mut);font-size:15px}.mois i{width:34px;margin-inline:auto}
 i.disq{display:grid;grid-template-rows:1fr 1fr;gap:2px;aspect-ratio:1;border-radius:50%;overflow:hidden;margin-bottom:4px}
 .disq b{display:flex;background:var(--panel2)}.disq s{flex:1}
+.disq.repos{box-shadow:0 0 0 1px var(--mut)}.repos b:first-child{background:#000}.pt.repos{display:inline-block;background:#000;box-shadow:0 0 0 1px var(--mut);margin-right:5px}
 .alpha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
 .alpha button{min-height:0;padding:0;aspect-ratio:1;max-width:64px;width:100%;margin:auto;border-radius:50%;border:4px solid var(--bg);background-clip:padding-box}
 dialog .alpha button{border-color:var(--panel)}
@@ -371,16 +372,18 @@ function ecranExos(){
 }
 // Une journée : les séances en haut, la couleur alpha choisie en bas
 const alphaDe=d=>S['alpha-'+d]?.c;
+// Repos : un jour terminé sans séance, à partir de la première séance inscrite
+const estRepos=d=>{const L=liste('log');return d<jour()&&L.some(l=>l.d<d)&&!L.some(l=>l.d===d)};
 function pastille(d,texte,parJour){
-  const T=[...new Set((parJour[d]||[]).map(l=>l.t))], a=alphaDe(d);
-  const dit=[enTexte(d,{weekday:'long',day:'numeric',month:'long'}),...T.map(t=>NOM[t]),a!=null&&'alpha '+ALPHA[a][0].toLowerCase()].filter(Boolean).join(', ');
-  return `<button data-date="${d}" class="${d===jour()?'now':'mut'}" aria-label="${dit}"${d>jour()?' disabled':''}><i class="disq"><b>${T.map(t=>`<s style="background:var(--${t})"></s>`).join('')}</b><b${a!=null?` style="background:${ALPHA[a][1]}"`:''}></b></i>${texte}</button>`;
+  const T=[...new Set((parJour[d]||[]).map(l=>l.t))], a=alphaDe(d), repos=estRepos(d);
+  const dit=[enTexte(d,{weekday:'long',day:'numeric',month:'long'}),...T.map(t=>NOM[t]),repos&&'repos',a!=null&&'alpha '+ALPHA[a][0].toLowerCase()].filter(Boolean).join(', ');
+  return `<button data-date="${d}" class="${d===jour()?'now':'mut'}" aria-label="${dit}"${d>jour()?' disabled':''}><i class="disq${repos?' repos':''}"><b>${T.map(t=>`<s style="background:var(--${t})"></s>`).join('')}</b><b${a!=null?` style="background:${ALPHA[a][1]}"`:''}></b></i>${texte}</button>`;
 }
 const choixAlpha=d=>`<div class="alpha" role="group" aria-label="Couleur alpha">${ALPHA.map(([n,c],i)=>`<button data-alpha="${i}" data-le="${d}" style="background-color:${c}" aria-label="${n}" title="${n}" aria-pressed="${alphaDe(d)===i}"></button>`).join('')}</div>${alphaDe(d)!=null?`<button class="link" data-alpha="" data-le="${d}">Effacer la couleur</button>`:''}`;
 function ouvrirJour(d){
   const L=journal().filter(l=>l.d===d);
   $('fiche').innerHTML=`<h2 id="fiche-nom">${enTexte(d,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase())}</h2>
-  ${L.length?`<ul>${L.map(l=>`<li><i class="pt ${l.t}"></i><span style="flex:1">${esc(nomLog(l))}</span><time>${l.min} min</time></li>`).join('')}</ul>`:'<p class="mut">Pas de séance ce jour-là.</p>'}
+  ${L.length?`<ul>${L.map(l=>`<li><i class="pt ${l.t}"></i><span style="flex:1">${esc(nomLog(l))}</span><time>${l.min} min</time></li>`).join('')}</ul>`:`<p class="mut">${estRepos(d)?'Jour de repos.':'Pas de séance ce jour-là.'}</p>`}
   <h3 lang="el">α</h3>${choixAlpha(d)}<button class="go big" id="fiche-ok">Fermer</button>`;
   $('fiche').showModal();$('fiche').scrollTop=0;
 }
@@ -396,7 +399,7 @@ function ecranSuivi(){
   const nbj=new Date(M.getFullYear(),M.getMonth()+1,0).getDate(), duMois=J.filter(l=>l.d.startsWith(cle));
   const cases=Array.from({length:nbj},(_,i)=>pastille(jour(plus(M,i)),i+1,parJour)).join('');
   return `${noter?formNote():''}${testN?formTest():''}<h1>${nb?nb+' séance'+(nb>1?'s':'')+' cette semaine':'Pas encore de séance cette semaine'}</h1>
-  <div class="week">${sem}</div><p class="sm">En haut : <span style="color:var(--renf)">Renforcement</span> · <span style="color:var(--etir)">Étirement</span> · <span style="color:var(--endur)">Endurance</span><br>En bas : <span lang="el">α</span></p>
+  <div class="week">${sem}</div><p class="sm">En haut : <span style="color:var(--renf)">Renforcement</span> · <span style="color:var(--etir)">Étirement</span> · <span style="color:var(--endur)">Endurance</span> · <span style="white-space:nowrap"><i class="pt repos"></i>Repos</span><br>En bas : <span lang="el">α</span></p>
   <h2><span lang="el">α</span> du jour</h2>${choixAlpha(auj)}
   <div class="entre"><button data-mois="1" aria-label="Mois précédent">‹</button><h2>${enTexte(jour(M),{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase())}</h2><button data-mois="-1" aria-label="Mois suivant"${recul?'':' disabled'}>›</button></div>
   <div class="week mois">${jours.map(l=>`<span class="j" aria-hidden="true">${l}</span>`).join('')}${'<span></span>'.repeat((M.getDay()+6)%7)}${cases}</div>
