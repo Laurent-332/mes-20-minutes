@@ -381,7 +381,7 @@ function ouvrirJour(d){
   const L=journal().filter(l=>l.d===d);
   $('fiche').innerHTML=`<h2 id="fiche-nom">${enTexte(d,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase())}</h2>
   ${L.length?`<ul>${L.map(l=>`<li><i class="pt ${l.t}"></i><span style="flex:1">${esc(nomLog(l))}</span><time>${l.min} min</time></li>`).join('')}</ul>`:'<p class="mut">Pas de séance ce jour-là.</p>'}
-  <h3 lang="el">άλφα</h3>${choixAlpha(d)}<button class="go big" id="fiche-ok">Fermer</button>`;
+  <h3 lang="el">α</h3>${choixAlpha(d)}<button class="go big" id="fiche-ok">Fermer</button>`;
   $('fiche').showModal();$('fiche').scrollTop=0;
 }
 const nomLog=l=>SEANCES[l.p]?nomSeance(l.p):NOM[l.t]+(l.p?', '+l.p:'');
@@ -396,8 +396,8 @@ function ecranSuivi(){
   const nbj=new Date(M.getFullYear(),M.getMonth()+1,0).getDate(), duMois=J.filter(l=>l.d.startsWith(cle));
   const cases=Array.from({length:nbj},(_,i)=>pastille(jour(plus(M,i)),i+1,parJour)).join('');
   return `${noter?formNote():''}${testN?formTest():''}<h1>${nb?nb+' séance'+(nb>1?'s':'')+' cette semaine':'Pas encore de séance cette semaine'}</h1>
-  <div class="week">${sem}</div><p class="sm">En haut : <span style="color:var(--renf)">Renforcement</span> · <span style="color:var(--etir)">Étirement</span> · <span style="color:var(--endur)">Endurance</span><br>En bas : <span lang="el">άλφα</span></p>
-  <h2><span lang="el">άλφα</span> du jour</h2>${choixAlpha(auj)}
+  <div class="week">${sem}</div><p class="sm">En haut : <span style="color:var(--renf)">Renforcement</span> · <span style="color:var(--etir)">Étirement</span> · <span style="color:var(--endur)">Endurance</span><br>En bas : <span lang="el">α</span></p>
+  <h2><span lang="el">α</span> du jour</h2>${choixAlpha(auj)}
   <div class="entre"><button data-mois="1" aria-label="Mois précédent">‹</button><h2>${enTexte(jour(M),{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase())}</h2><button data-mois="-1" aria-label="Mois suivant"${recul?'':' disabled'}>›</button></div>
   <div class="week mois">${jours.map(l=>`<span class="j" aria-hidden="true">${l}</span>`).join('')}${'<span></span>'.repeat((M.getDay()+6)%7)}${cases}</div>
   <p class="mut sm">${duMois.length?duMois.length+' séance'+(duMois.length>1?'s':'')+', '+duMois.reduce((a,l)=>a+l.min,0)+' min ce mois-là. ':''}Touche un jour pour voir ses séances ou changer sa couleur.</p>
