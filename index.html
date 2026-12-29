@@ -54,7 +54,7 @@ nav [aria-current]{background:var(--panel2);color:var(--ink)}
 .week button{min-height:0;padding:4px 0;background:none;border-radius:12px;font-size:16px;line-height:1.3;font-weight:400}.week button:disabled{cursor:default;opacity:.45}
 .mois{gap:4px;margin:8px 0}.mois .j{color:var(--mut);font-size:15px}.mois i{width:34px;margin-inline:auto}
 i.disq{display:grid;grid-template-rows:1fr 1fr;gap:2px;aspect-ratio:1;border-radius:50%;overflow:hidden;margin-bottom:4px}
-.disq b{display:flex;background:var(--panel2)}.disq s{flex:1}
+.disq b{background:var(--panel2)}
 .disq.repos{box-shadow:0 0 0 1px var(--mut)}.repos b:first-child{background:#000}.pt.repos{display:inline-block;background:#000;box-shadow:0 0 0 1px var(--mut);margin-right:5px}
 .alpha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
 .alpha button{min-height:0;padding:0;aspect-ratio:1;max-width:64px;width:100%;margin:auto;border-radius:50%;border:4px solid var(--bg);background-clip:padding-box}
@@ -85,7 +85,7 @@ dialog::backdrop{background:#000a}
 dialog h2{font-size:26px;line-height:1.1;margin:0 0 8px}
 dialog ol{margin:14px 0;padding-left:24px}dialog ol li{display:list-item;border:0;padding:5px 0 5px 4px}dialog ol li::marker{color:var(--c);font-weight:700}
 dialog a{display:flex;align-items:center;justify-content:center;min-height:48px;color:var(--ink);text-underline-offset:4px}
-dialog .go{position:sticky;bottom:0}
+dialog .go{position:sticky;bottom:0}dialog form{padding:0;margin:0}label[hidden]{display:none}dialog .alpha{margin-bottom:16px}#fiche-ajout{width:100%;margin:6px 0 4px}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:560px;margin:auto;background:var(--ink);color:#182016;border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
 #toast[hidden]{display:none}#toast button{color:var(--ink)}
 </style>
@@ -374,18 +374,47 @@ function ecranExos(){
 const alphaDe=d=>S['alpha-'+d]?.c;
 // Repos : un jour terminé sans séance, à partir de la première séance inscrite
 const estRepos=d=>{const L=liste('log');return d<jour()&&L.some(l=>l.d<d)&&!L.some(l=>l.d===d)};
+// Demi-cercle partagé en autant de parts que d'activités
+const parts=T=>{const p=180/T.length, g=T.length>1?Math.min(4,p/8):0;return`conic-gradient(from 270deg at 50% 100%,${T.map((t,i)=>{const a=i&&i*p+g, b=(i+1)*p-(i<T.length-1?g:0);return`var(--bg) ${a}deg,var(--${t}) ${a}deg ${b}deg,var(--bg) ${b}deg`}).join(',')})`};
 function pastille(d,texte,parJour){
-  const T=[...new Set((parJour[d]||[]).map(l=>l.t))], a=alphaDe(d), repos=estRepos(d);
+  const T=(parJour[d]||[]).map(l=>l.t).reverse(), a=alphaDe(d), repos=estRepos(d);
   const dit=[enTexte(d,{weekday:'long',day:'numeric',month:'long'}),...T.map(t=>NOM[t]),repos&&'repos',a!=null&&'alpha '+ALPHA[a][0].toLowerCase()].filter(Boolean).join(', ');
-  return `<button data-date="${d}" class="${d===jour()?'now':'mut'}" aria-label="${dit}"${d>jour()?' disabled':''}><i class="disq${repos?' repos':''}"><b>${T.map(t=>`<s style="background:var(--${t})"></s>`).join('')}</b><b${a!=null?` style="background:${ALPHA[a][1]}"`:''}></b></i>${texte}</button>`;
+  return `<button data-date="${d}" class="${d===jour()?'now':'mut'}" aria-label="${dit}"${d>jour()?' disabled':''}><i class="disq${repos?' repos':''}"><b${T.length?` style="background:${parts(T)}"`:''}></b><b${a!=null?` style="background:${ALPHA[a][1]}"`:''}></b></i>${texte}</button>`;
 }
 const choixAlpha=d=>`<div class="alpha" role="group" aria-label="Couleur alpha">${ALPHA.map(([n,c],i)=>`<button data-alpha="${i}" data-le="${d}" style="background-color:${c}" aria-label="${n}" title="${n}" aria-pressed="${alphaDe(d)===i}"></button>`).join('')}</div>${alphaDe(d)!=null?`<button class="link" data-alpha="" data-le="${d}">Effacer la couleur</button>`:''}`;
 function ouvrirJour(d){
-  const L=journal().filter(l=>l.d===d);
+  const L=journal().filter(l=>l.d===d).reverse();
   $('fiche').innerHTML=`<h2 id="fiche-nom">${enTexte(d,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase())}</h2>
-  ${L.length?`<ul>${L.map(l=>`<li><i class="pt ${l.t}"></i><span style="flex:1">${esc(nomLog(l))}</span><time>${l.min} min</time></li>`).join('')}</ul>`:`<p class="mut">${estRepos(d)?'Jour de repos.':'Pas de séance ce jour-là.'}</p>`}
+  ${L.length?`<ul>${L.map(l=>`<li><i class="pt ${l.t}"></i><span style="flex:1">${esc(nomLog(l))}</span><time>${l.min} min</time><button data-suppr="${esc(l.id)}" aria-label="Supprimer ${esc(nomLog(l))}">Supprimer</button></li>`).join('')}</ul>`:`<p class="mut">${estRepos(d)?'Jour de repos.':'Pas de séance ce jour-là.'}</p>`}
+  <button data-ajout="${d}" id="fiche-ajout">Ajouter une ${L.length?'autre ':''}activité</button>
   <h3 lang="el">α</h3>${choixAlpha(d)}<button class="go big" id="fiche-ok">Fermer</button>`;
-  $('fiche').showModal();$('fiche').scrollTop=0;
+  montrer();
+}
+function montrer(){if(!$('fiche').open)$('fiche').showModal();$('fiche').scrollTop=0}
+
+// ---------- Inscrire une activité après coup ----------
+const LIBRE='autre';
+const optionsSeance=t=>clesDe(t).map(c=>[c,construire(c)]).filter(([,x])=>x&&!x.vide).map(([c,x])=>`<option value="s:${esc(c)}">${esc(x.nom)}</option>`).join('')+(t==='endur'?'':`<option value="s:${MIX}">Mélange surprise</option>`)+`<option value="${LIBRE}">Autre activité</option>`;
+function ouvrirAjout(d){
+  const t=cat||proposeCat();
+  $('fiche').innerHTML=`<form id="f-ajout"><h2 id="fiche-nom">Ajouter une activité</h2>
+  <label>Jour<input type="date" id="a-jour" required max="${jour()}" value="${d}"></label>
+  <label>Type<select id="a-type">${Object.keys(NOM).map(k=>`<option value="${k}"${k===t?' selected':''}>${NOM[k]}</option>`).join('')}</select></label>
+  <label>Séance<select id="a-seance">${optionsSeance(t)}</select></label>
+  <label id="a-libre" hidden>Nom (facultatif)<input id="a-nom" maxlength="30" placeholder="Randonnée, natation, yoga"></label>
+  <label>Durée en minutes<input id="a-min" type="number" inputmode="numeric" min="1" max="240" required></label>
+  <button class="go big">Inscrire</button><button type="button" class="link" id="fiche-ok" style="width:100%">Annuler</button></form>`;
+  dureeAjout();montrer();
+}
+// Propose la durée de la séance choisie
+function dureeAjout(){const v=$('a-seance').value;$('a-libre').hidden=v!==LIBRE;$('a-min').value=v===LIBRE||v==='s:'+MIX?20:minutes(construire(v.slice(2)))}
+function ajouter(){
+  const d=$('a-jour').value, t=$('a-type').value, v=$('a-seance').value, min=Math.round(+$('a-min').value);
+  if(!DATE.test(d)||d>jour()||!(min>=1&&min<=240))return;
+  // Un jour passé : après les activités déjà inscrites ce jour-là, à partir de midi
+  const [y,m,j]=d.split('-'), at=d===jour()?Date.now():Math.max(+new Date(y,m-1,j,12),...journal().filter(l=>l.d===d).map(l=>l.at+1));
+  mettre('log-'+uid(),{k:'log',d,at,t,p:v===LIBRE?$('a-nom').value.trim():v.slice(2),min,ex:[]});
+  const x=saisie();afficher();resaisir(x);ouvrirJour(d);
 }
 const nomLog=l=>SEANCES[l.p]?nomSeance(l.p):NOM[l.t]+(l.p?', '+l.p:'');
 function ecranSuivi(){
@@ -403,7 +432,8 @@ function ecranSuivi(){
   <h2><span lang="el">α</span> du jour</h2>${choixAlpha(auj)}
   <div class="entre"><button data-mois="1" aria-label="Mois précédent">‹</button><h2>${enTexte(jour(M),{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase())}</h2><button data-mois="-1" aria-label="Mois suivant"${recul?'':' disabled'}>›</button></div>
   <div class="week mois">${jours.map(l=>`<span class="j" aria-hidden="true">${l}</span>`).join('')}${'<span></span>'.repeat((M.getDay()+6)%7)}${cases}</div>
-  <p class="mut sm">${duMois.length?duMois.length+' séance'+(duMois.length>1?'s':'')+', '+duMois.reduce((a,l)=>a+l.min,0)+' min ce mois-là. ':''}Touche un jour pour voir ses séances ou changer sa couleur.</p>
+  <p class="mut sm">${duMois.length?duMois.length+' séance'+(duMois.length>1?'s':'')+', '+duMois.reduce((a,l)=>a+l.min,0)+' min ce mois-là. ':''}Touche un jour pour ajouter une activité ou changer sa couleur.</p>
+  <button data-ajout="${auj}" style="width:100%">Ajouter une activité</button>
   <h2>Historique</h2>${J.length?`<p class="mut">${J.length} séance${J.length>1?'s':''} au total, ${J.reduce((a,l)=>a+l.min,0)} min.</p><ul>${J.slice(0,60).map(l=>`<li><button class="nom" data-noter="${esc(l.id)}"><u>${esc(nomLog(l))}</u><small>${enTexte(l.d,{weekday:'long',day:'numeric',month:'long'})}, ${l.min} min${l.eff?', effort '+l.eff:''}${l.dou!=null?', douleur '+l.dou:''}${l.som?', sommeil '+l.som.toLowerCase():''}</small></button><button data-suppr="${esc(l.id)}">Supprimer</button></li>`).join('')}</ul>`:'<p class="mut">Ta première séance terminée s\'inscrira ici toute seule.</p>'}
   <h2>Mes repères</h2>${TESTS.some(([k])=>S['test-1']?.v[k]||S['test-8']?.v[k])?`<ul>${TESTS.map(([k,n])=>`<li><span>${n}<small>Premier : ${esc(S['test-1']?.v[k]||'non noté')}. Dernier : ${esc(S['test-8']?.v[k]||'non noté')}</small></span></li>`).join('')}</ul>`:'<p class="mut">Cinq petits tests à noter maintenant, puis à refaire dans 6 à 8 semaines pour voir tes progrès.</p>'}
   <div class="row"><button data-test="1">Premier relevé</button><button data-test="8">Dernier relevé</button></div>
@@ -452,7 +482,7 @@ function ouvrirFiche(e){
     const c=e.dans, avant=S.cfg.sans||{};regler({sans:{...avant,[c]:[...(avant[c]||[]),e.id]}});
     $('fiche').close();afficher();dire('Exercice retiré de cette séance.',()=>regler({sans:avant}));
   };
-  $('fiche').showModal();$('fiche').scrollTop=0;
+  montrer();
 }
 $('fiche').addEventListener('click',e=>{if(e.target===$('fiche')||e.target.id==='fiche-ok')$('fiche').close()});
 $('fiche').addEventListener('close',()=>{if(P&&relance){P.pause=false;dernier=Date.now();eveil(true)}relance=false;if(P)afficher()});
@@ -535,13 +565,16 @@ const A={
   restaurer(){$('fichier').click()},
   undo(){annule?.();$('toast').hidden=true}
 };
+const saisie=()=>[...document.querySelectorAll('#f-note select,#f-test input')].map(x=>[x.id,x.value]);
+const resaisir=L=>{for(const [i,v] of L)if($(i))$(i).value=v};
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   // Choisir une couleur ou changer de mois ne doit pas vider la note en cours de saisie
-  const saisie=d.alpha!=null||d.mois?[...document.querySelectorAll('#f-note select,#f-test input')].map(x=>[x.id,x.value]):[];
+  const encours=d.alpha!=null||d.mois?saisie():[];
   if(d.go){onglet=d.go;recul=0;noter=testN=null;if(d.go==='jour'){cat=cle=null;toutes=false}form=null;brouillon=null;scrollTo(0,0)}
   else if(d.fiche)return ouvrirFiche({...S[d.fiche],id:d.fiche,dans:d.dans});
   else if(d.date)return ouvrirJour(d.date);
+  else if(d.ajout)return ouvrirAjout(d.ajout);
   else if(d.mois)recul=Math.max(0,recul+ +d.mois);
   else if(d.alpha!=null){mettre('alpha-'+d.le,d.alpha===''?null:{k:'alpha',c:+d.alpha});if($('fiche').open)$('fiche').close()}
   else if(d.cat){cat=d.cat;cle=null}
@@ -550,11 +583,11 @@ document.addEventListener('click',ev=>{
   else if(d.noter){noter=d.noter;testN=null;scrollTo(0,0)}
   else if(d.test){testN=+d.test;noter=null;onglet='suivi';scrollTo(0,0)}
   else if(d.edit){form={...S[d.edit],id:d.edit};brouillon=null;scrollTo(0,0)}
-  else if(d.suppr)return supprimer(d.suppr,'Séance supprimée.');
+  else if(d.suppr){if($('fiche').open)$('fiche').close();return supprimer(d.suppr,'Séance supprimée.')}
   else if(A[d.act])A[d.act]();
   else return;
   afficher();
-  for(const [i,v] of saisie)if($(i))$(i).value=v;
+  resaisir(encours);
   if(form?.id&&S[form.id]&&$('f-ex'))$('f-ex').lastElementChild.insertAdjacentHTML('beforeend','<button type="button" id="x-suppr">Supprimer</button>');
   if($('x-suppr'))$('x-suppr').onclick=e=>{e.stopPropagation();const id=form.id;form=null;brouillon=null;supprimer(id,'Exercice supprimé.')};
 });
@@ -565,6 +598,8 @@ document.addEventListener('input',()=>{
 document.addEventListener('toggle',e=>{const g=e.target.dataset?.g;if(g)e.target.open?ouverts.add(g):ouverts.delete(g)},true);
 document.addEventListener('change',e=>{
   const x=e.target, v=x.value;
+  if(x.id==='a-type'){$('a-seance').innerHTML=optionsSeance(v);return dureeAjout()}
+  if(x.id==='a-seance')return dureeAjout();
   if(x.id==='c-course')regler({course:+v});
   else return;
   const id=x.id;afficher();$(id)?.focus();
@@ -579,6 +614,7 @@ function lireLigne(l){
 }
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.id==='f-ajout')return ajouter();
   if(e.target.id==='f-note'){
     const n=i=>$(i).value===''?undefined:+$(i).value, dou=n('n-dou'), l=S[noter];
     mettre(noter,{...l,eff:n('n-eff'),dou,som:$('n-som').value||undefined});noter=null;
