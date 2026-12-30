@@ -370,18 +370,22 @@ function ecranExos(){
   ${Object.keys(NOM).map(t=>{const g={};exos(t).forEach(e=>(g[groupe(e.z||'')]??=[]).push(e));const K=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr'));
     return `<h2>${NOM[t]}</h2>${K.length?K.map(k=>`<details data-g="${t+k}"${ouverts.has(t+k)?' open':''}><summary>${k} (${g[k].length})</summary><ul>${g[k].map(ligne).join('')}</ul></details>`).join(''):'<p class="mut">Tes exercices apparaîtront ici.</p>'}`}).join('')}`;
 }
-// Une journée : les séances en haut, la couleur alpha choisie en bas
-const alphaDe=d=>S['alpha-'+d]?.c;
+// Une journée : les séances en haut, les couleurs alpha choisies en bas
+const rangees=c=>ALPHA.map((_,i)=>i).filter(i=>[].concat(c??[]).includes(i));   // un seul numéro dans les anciennes données
+const alphaDe=d=>rangees(S['alpha-'+d]?.c);
 // Repos : un jour terminé sans séance, à partir de la première séance inscrite
 const estRepos=d=>{const L=liste('log');return d<jour()&&L.some(l=>l.d<d)&&!L.some(l=>l.d===d)};
-// Demi-cercle partagé en autant de parts que d'activités
-const parts=T=>{const p=180/T.length, g=T.length>1?Math.min(4,p/8):0;return`conic-gradient(from 270deg at 50% 100%,${T.map((t,i)=>{const a=i&&i*p+g, b=(i+1)*p-(i<T.length-1?g:0);return`var(--bg) ${a}deg,var(--${t}) ${a}deg ${b}deg,var(--bg) ${b}deg`}).join(',')})`};
+// Demi-cercle partagé en parts égales, de gauche à droite : une par activité en haut, une par couleur en bas
+const parts=(C,bas)=>{
+  const p=180/C.length, g=C.length>1?Math.min(4,p/8):0, L=bas?[...C].reverse():C;
+  return`conic-gradient(from ${bas?'90deg at 50% 0':'270deg at 50% 100%'},${L.map((c,i)=>{const a=i&&i*p+g, b=(i+1)*p-(i<L.length-1?g:0);return`var(--bg) ${a}deg,${c} ${a}deg ${b}deg,var(--bg) ${b}deg`}).join(',')})`;
+};
 function pastille(d,texte,parJour){
   const T=(parJour[d]||[]).map(l=>l.t).reverse(), a=alphaDe(d), repos=estRepos(d);
-  const dit=[enTexte(d,{weekday:'long',day:'numeric',month:'long'}),...T.map(t=>NOM[t]),repos&&'repos',a!=null&&'alpha '+ALPHA[a][0].toLowerCase()].filter(Boolean).join(', ');
-  return `<button data-date="${d}" class="${d===jour()?'now':'mut'}" aria-label="${dit}"${d>jour()?' disabled':''}><i class="disq${repos?' repos':''}"><b${T.length?` style="background:${parts(T)}"`:''}></b><b${a!=null?` style="background:${ALPHA[a][1]}"`:''}></b></i>${texte}</button>`;
+  const dit=[enTexte(d,{weekday:'long',day:'numeric',month:'long'}),...T.map(t=>NOM[t]),repos&&'repos',a.length&&'alpha '+a.map(i=>ALPHA[i][0].toLowerCase()).join(' et ')].filter(Boolean).join(', ');
+  return `<button data-date="${d}" class="${d===jour()?'now':'mut'}" aria-label="${dit}"${d>jour()?' disabled':''}><i class="disq${repos?' repos':''}"><b${T.length?` style="background:${parts(T.map(t=>`var(--${t})`))}"`:''}></b><b${a.length?` style="background:${parts(a.map(i=>ALPHA[i][1]),true)}"`:''}></b></i>${texte}</button>`;
 }
-const choixAlpha=d=>`<div class="alpha" role="group" aria-label="Couleur alpha">${ALPHA.map(([n,c],i)=>`<button data-alpha="${i}" data-le="${d}" style="background-color:${c}" aria-label="${n}" title="${n}" aria-pressed="${alphaDe(d)===i}"></button>`).join('')}</div>${alphaDe(d)!=null?`<button class="link" data-alpha="" data-le="${d}">Effacer la couleur</button>`:''}`;
+const choixAlpha=d=>`<div class="alpha" role="group" aria-label="Couleurs alpha, plusieurs choix possibles">${ALPHA.map(([n,c],i)=>`<button data-alpha="${i}" data-le="${d}" style="background-color:${c}" aria-label="${n}" title="${n}" aria-pressed="${alphaDe(d).includes(i)}"></button>`).join('')}</div>${alphaDe(d).length?`<button class="link" data-alpha="" data-le="${d}">Effacer ${alphaDe(d).length>1?'les couleurs':'la couleur'}</button>`:'<p class="mut sm">Tu peux en choisir plusieurs.</p>'}`;
 function ouvrirJour(d){
   const L=journal().filter(l=>l.d===d).reverse();
   $('fiche').innerHTML=`<h2 id="fiche-nom">${enTexte(d,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase())}</h2>
@@ -432,7 +436,7 @@ function ecranSuivi(){
   <h2><span lang="el">α</span> du jour</h2>${choixAlpha(auj)}
   <div class="entre"><button data-mois="1" aria-label="Mois précédent">‹</button><h2>${enTexte(jour(M),{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase())}</h2><button data-mois="-1" aria-label="Mois suivant"${recul?'':' disabled'}>›</button></div>
   <div class="week mois">${jours.map(l=>`<span class="j" aria-hidden="true">${l}</span>`).join('')}${'<span></span>'.repeat((M.getDay()+6)%7)}${cases}</div>
-  <p class="mut sm">${duMois.length?duMois.length+' séance'+(duMois.length>1?'s':'')+', '+duMois.reduce((a,l)=>a+l.min,0)+' min ce mois-là. ':''}Touche un jour pour ajouter une activité ou changer sa couleur.</p>
+  <p class="mut sm">${duMois.length?duMois.length+' séance'+(duMois.length>1?'s':'')+', '+duMois.reduce((a,l)=>a+l.min,0)+' min ce mois-là. ':''}Touche un jour pour ajouter une activité ou changer ses couleurs.</p>
   <button data-ajout="${auj}" style="width:100%">Ajouter une activité</button>
   <h2>Historique</h2>${J.length?`<p class="mut">${J.length} séance${J.length>1?'s':''} au total, ${J.reduce((a,l)=>a+l.min,0)} min.</p><ul>${J.slice(0,60).map(l=>`<li><button class="nom" data-noter="${esc(l.id)}"><u>${esc(nomLog(l))}</u><small>${enTexte(l.d,{weekday:'long',day:'numeric',month:'long'})}, ${l.min} min${l.eff?', effort '+l.eff:''}${l.dou!=null?', douleur '+l.dou:''}${l.som?', sommeil '+l.som.toLowerCase():''}</small></button><button data-suppr="${esc(l.id)}">Supprimer</button></li>`).join('')}</ul>`:'<p class="mut">Ta première séance terminée s\'inscrira ici toute seule.</p>'}
   <h2>Mes repères</h2>${TESTS.some(([k])=>S['test-1']?.v[k]||S['test-8']?.v[k])?`<ul>${TESTS.map(([k,n])=>`<li><span>${n}<small>Premier : ${esc(S['test-1']?.v[k]||'non noté')}. Dernier : ${esc(S['test-8']?.v[k]||'non noté')}</small></span></li>`).join('')}</ul>`:'<p class="mut">Cinq petits tests à noter maintenant, puis à refaire dans 6 à 8 semaines pour voir tes progrès.</p>'}
@@ -576,7 +580,12 @@ document.addEventListener('click',ev=>{
   else if(d.date)return ouvrirJour(d.date);
   else if(d.ajout)return ouvrirAjout(d.ajout);
   else if(d.mois)recul=Math.max(0,recul+ +d.mois);
-  else if(d.alpha!=null){mettre('alpha-'+d.le,d.alpha===''?null:{k:'alpha',c:+d.alpha});if($('fiche').open)$('fiche').close()}
+  else if(d.alpha!=null){
+    // Toucher une couleur l'ajoute, la toucher encore la retire
+    const i=+d.alpha, a=alphaDe(d.le), c=d.alpha===''?[]:a.includes(i)?a.filter(x=>x!==i):rangees([...a,i]);
+    mettre('alpha-'+d.le,c.length?{k:'alpha',c}:null);
+    if($('fiche').open){const y=$('fiche').scrollTop;ouvrirJour(d.le);$('fiche').scrollTop=y;$('fiche').querySelector(`[data-alpha="${d.alpha||0}"]`).focus({preventScroll:true})}
+  }
   else if(d.cat){cat=d.cat;cle=null}
   else if(d.seance){cle=d.seance;toutes=false;scrollTo(0,0)}
   else if(d.niv)regler({niv:{...S.cfg.niv,[cat]:+d.niv}});
@@ -649,7 +658,7 @@ function nettoyer(d){
       }
     }
     else if(v.k==='test'&&/^test-[18]$/.test(id))o[id]={k:'test',v:Object.fromEntries(TESTS.map(([k])=>[k,T(v.v?.[k],30)]))};
-    else if(v.k==='alpha'&&/^alpha-\d{4}-\d\d-\d\d$/.test(id)&&ALPHA[v.c])o[id]={k:'alpha',c:+v.c};
+    else if(v.k==='alpha'&&/^alpha-\d{4}-\d\d-\d\d$/.test(id)&&rangees(v.c).length)o[id]={k:'alpha',c:rangees(v.c)};
     else if(v.k==='ex'&&NOM[v.t]&&v.n)o[id]={k:'ex',t:v.t,n:T(v.n,80),s:borne(+v.s),c:!!v.c,p:T(v.p,30),z:T(v.z,40),r:T(v.r,60),h:T(v.h,300),d:T(v.d,2000),...(Number.isFinite(v.o)&&{o:v.o})};
     else if(v.k==='log'&&NOM[v.t]&&DATE.test(v.d))o[id]={k:'log',t:v.t,d:v.d,at:+v.at||0,min:Math.max(1,Math.min(240,+v.min||1)),p:T(v.p,30),ex:Array.isArray(v.ex)?v.ex.map(x=>T(x,40)).slice(0,50):[],...(v.eff>=1&&v.eff<=10&&{eff:+v.eff}),...(v.dou!=null&&v.dou>=0&&v.dou<=10&&{dou:+v.dou}),...(['Bon','Moyen','Mauvais'].includes(v.som)&&{som:v.som})};
   }
